@@ -1,12 +1,44 @@
 version: "3.9"
 
+# Top-level compose — spins up the full keydns platform locally.
+# Each service also has its own compose file under services/<name>/ for
+# standalone development.
+
 services:
+
+  # ── Infrastructure ────────────────────────────────────────────────────────
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: keydns
+      POSTGRES_PASSWORD: keydns
+      POSTGRES_DB: keydns
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./services/auth-service/migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql
+    networks:
+      - keydns
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keydns"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ── Services ──────────────────────────────────────────────────────────────
+
   gateway:
-    build: .
+    build:
+      context: services/gateway
     ports:
       - "8080:8080"
     env_file:
-      - .env
+      - services/gateway/.env
+    depends_on:
+      auth-service:
+        condition: service_healthy
     networks:
       - keydns
     restart: unless-stopped
@@ -16,32 +48,50 @@ services:
       timeout: 5s
       retries: 3
 
-  # ── Downstream service stubs (replace with real service images) ─────────────
   auth-service:
-    image: busybox   # placeholder — replace with keydns/auth-service image
+    build:
+      context: services/auth-service
+    ports:
+      - "9001:9001"
+    env_file:
+      - services/auth-service/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
       - keydns
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # ── Placeholder services (scaffold as you build them) ─────────────────────
 
   tenant-service:
-    image: busybox   # placeholder
+    image: busybox
     networks:
       - keydns
 
   zone-service:
-    image: busybox   # placeholder
+    image: busybox
     networks:
       - keydns
 
   record-service:
-    image: busybox   # placeholder
+    image: busybox
     networks:
       - keydns
 
   audit-service:
-    image: busybox   # placeholder
+    image: busybox
     networks:
       - keydns
 
 networks:
   keydns:
     driver: bridge
+
+volumes:
+  pgdata:

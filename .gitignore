@@ -1,12 +1,17 @@
-# Binaries
-/gateway
+# Compiled service binaries
+/services/*/gateway
+/services/*/auth-service
 *.exe
 
-# Environment
+# Environment files (use .env.example as template)
 .env
+*/.env
 
-# Go build cache
-/vendor/
+# Go workspace sum (generated, not committed)
+go.work.sum
+
+# Go vendor directories
+**/vendor/
 
 # IDE
 .idea/
