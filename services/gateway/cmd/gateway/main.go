@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/compress"
@@ -23,8 +24,8 @@ func main() {
 
 	app := fiber.New(fiber.Config{
 		AppName:      "keydns-gateway",
-		ReadTimeout:  30,
-		WriteTimeout: 30,
+		ReadTimeout:  30 * time.Second,
+		WriteTimeout: 30 * time.Second,
 		// Return structured JSON on unhandled errors.
 		ErrorHandler: func(c *fiber.Ctx, err error) error {
 			code := fiber.StatusInternalServerError

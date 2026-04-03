@@ -1,9 +1,11 @@
 package proxy
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
@@ -13,21 +15,31 @@ var httpClient = &http.Client{
 	Timeout: 30 * time.Second,
 }
 
-// Forward proxies the incoming Fiber request to targetURL and writes the
-// upstream response back to the client verbatim.
+// Forward proxies the incoming Fiber request to targetURL after removing the
+// matched gateway route prefix from the request path.
 //
 // targetURL should be the full base URL of the downstream service
-// (e.g. "http://auth-service:9001"). The original request path and query
-// string are preserved.
-func Forward(targetURL string) fiber.Handler {
+// (e.g. "http://auth-service:9001"). stripPrefix should be the public route
+// prefix mounted in the gateway, such as "/api/v1/auth".
+func Forward(targetURL, stripPrefix string) fiber.Handler {
 	return func(c *fiber.Ctx) error {
-		upstream := targetURL + c.OriginalURL()
+		upstreamPath := strings.TrimPrefix(c.Path(), stripPrefix)
+		if upstreamPath == "" {
+			upstreamPath = "/"
+		} else if !strings.HasPrefix(upstreamPath, "/") {
+			upstreamPath = "/" + upstreamPath
+		}
+
+		upstream := strings.TrimRight(targetURL, "/") + upstreamPath
+		if query := c.Context().QueryArgs().String(); len(query) > 0 {
+			upstream += "?" + string(query)
+		}
 
 		req, err := http.NewRequestWithContext(
 			c.Context(),
 			c.Method(),
 			upstream,
-			c.Request().BodyStream(),
+			bytes.NewReader(c.Body()),
 		)
 		if err != nil {
 			return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{
