@@ -1,5 +1,3 @@
-version: "3.9"
-
 # Top-level compose — spins up the full keydns platform locally.
 # Each service also has its own compose file under services/<name>/ for
 # standalone development.
