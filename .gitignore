@@ -1,0 +1,14 @@
+# Binaries
+/gateway
+*.exe
+
+# Environment
+.env
+
+# Go build cache
+/vendor/
+
+# IDE
+.idea/
+.vscode/
+*.swp

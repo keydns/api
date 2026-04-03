@@ -1,0 +1,47 @@
+version: "3.9"
+
+services:
+  gateway:
+    build: .
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    networks:
+      - keydns
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # ── Downstream service stubs (replace with real service images) ─────────────
+  auth-service:
+    image: busybox   # placeholder — replace with keydns/auth-service image
+    networks:
+      - keydns
+
+  tenant-service:
+    image: busybox   # placeholder
+    networks:
+      - keydns
+
+  zone-service:
+    image: busybox   # placeholder
+    networks:
+      - keydns
+
+  record-service:
+    image: busybox   # placeholder
+    networks:
+      - keydns
+
+  audit-service:
+    image: busybox   # placeholder
+    networks:
+      - keydns
+
+networks:
+  keydns:
+    driver: bridge
